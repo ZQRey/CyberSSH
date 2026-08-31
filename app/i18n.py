@@ -536,6 +536,298 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "en": "🧹 Clear Screen",
         "ru": "🧹 Очистить экран",
         "kk": "🧹 Экранды тазалау"
+    },
+
+    # --- Previously unlocalised strings (fixes #24-#30) ---
+    "passphrase_label": {
+        "en": "Passphrase:",
+        "ru": "Парольная фраза:",
+        "kk": "Парольдік тіркес:"
+    },
+    "km_pub_key_label": {
+        "en": "OpenSSH Public Key (id_ed25519.pub):",
+        "ru": "Публичный ключ OpenSSH (id_ed25519.pub):",
+        "kk": "OpenSSH ашық кілті (id_ed25519.pub):"
+    },
+    "snippet_add_window_title": {
+        "en": "NEW COMMAND SNIPPET",
+        "ru": "НОВЫЙ СНИППЕТ КОМАНДЫ",
+        "kk": "ЖАҢА КОМАНДА СНИППЕТІ"
+    },
+    "snippet_add_header": {
+        "en": "⚡ ADD QUICK COMMAND SNIPPET",
+        "ru": "⚡ ДОБАВИТЬ БЫСТРЫЙ СНИППЕТ",
+        "kk": "⚡ ЖЫЛДАМ КОМАНДА ҚОСУ"
+    },
+    "snippet_name_label": {
+        "en": "Snippet Title / Button Label:",
+        "ru": "Заголовок / Надпись кнопки:",
+        "kk": "Тақырып / Батырма белгісі:"
+    },
+    "snippet_cmd_label": {
+        "en": "Shell Command:",
+        "ru": "Shell команда:",
+        "kk": "Shell команда:"
+    },
+    "btn_add_snippet": {
+        "en": "+ ADD SNIPPET",
+        "ru": "+ ДОБАВИТЬ СНИППЕТ",
+        "kk": "+ СНИППЕТ ҚОСУ"
+    },
+
+    # --- Error messages for retry / host key (fixes #10, #11) ---
+    "err_too_many_passphrase_attempts": {
+        "en": "Too many failed passphrase attempts. Connection aborted.",
+        "ru": "Слишком много неверных попыток. Подключение отменено.",
+        "kk": "Тым көп сәтсіз әрекет. Қосылым тоқтатылды."
+    },
+    "host_key_title": {
+        "en": "⚠️ UNKNOWN HOST KEY",
+        "ru": "⚠️ НЕИЗВЕСТНЫЙ КЛЮЧ ХОСТА",
+        "kk": "⚠️ БЕЛГІСІЗ ХОСТ КІЛТІ"
+    },
+    "host_key_msg": {
+        "en": "Connecting to {host} for the first time.\n\nKey type:     {key_type}\nFingerprint:  {fingerprint}\n\nDo you trust this host and want to connect?",
+        "ru": "Первое подключение к {host}.\n\nТип ключа:      {key_type}\nОтпечаток:     {fingerprint}\n\nДоверяете этому хосту и хотите подключиться?",
+        "kk": "{host} хостына бірінші рет қосылу.\n\nКілт түрі:     {key_type}\nТаңба:        {fingerprint}\n\nОсы хостқа сенесіз бе?"
+    },
+    "btn_trust_host": {
+        "en": "✓ Trust & Connect",
+        "ru": "✓ Доверять и подключиться",
+        "kk": "✓ Сенімді және қосылу"
+    },
+    "toast_ssh_deploy_success": {
+        "en": "SSH key deployed and session activated!",
+        "ru": "SSH ключ развёрнут, сессия активирована!",
+        "kk": "SSH кілті орнатылды, сессия белсендірілді!"
+    },
+    "toast_ssh_connecting_async": {
+        "en": "Connecting to {user}@{host}:{port}...",
+        "ru": "Подключение к {user}@{host}:{port}...",
+        "kk": "{user}@{host}:{port} қосылуда..."
+    },
+
+    # --- RDP Functionality ---
+    "protocol_label": {
+        "en": "Protocol:",
+        "ru": "Протокол:",
+        "kk": "Хаттама:"
+    },
+    "proto_ssh": {
+        "en": "⚡ SSH (Terminal)",
+        "ru": "⚡ SSH (Терминал)",
+        "kk": "⚡ SSH (Терминал)"
+    },
+    "proto_rdp": {
+        "en": "🖥️ RDP (Remote Desktop)",
+        "ru": "🖥️ RDP (Удаленный рабочий стол)",
+        "kk": "🖥️ RDP (Қашықтағы жұмыс үстелі)"
+    },
+    "lbl_domain": {
+        "en": "Domain (Optional):",
+        "ru": "Домен (опционально):",
+        "kk": "Домен (міндетті емес):"
+    },
+    "lbl_rdp_password": {
+        "en": "Password (Optional / will prompt if blank):",
+        "ru": "Пароль (опционально / будет запрошен):",
+        "kk": "Құпиясөз (міндетті емес / сұралады):"
+    },
+    "lbl_rdp_mode": {
+        "en": "RDP Display Mode:",
+        "ru": "Режим отображения RDP:",
+        "kk": "RDP көрсету режимі:"
+    },
+    "rdp_mode_embed": {
+        "en": "Tab (Embedded in CyberSSH)",
+        "ru": "Вкладка (внутри CyberSSH)",
+        "kk": "Қойынды (CyberSSH ішінде)"
+    },
+    "rdp_mode_external": {
+        "en": "External Window (mstsc.exe)",
+        "ru": "Внешнее окно (mstsc.exe)",
+        "kk": "Сыртқы терезе (mstsc.exe)"
+    },
+    "rdp_btn_smart_sizing": {
+        "en": "SMART SIZING",
+        "ru": "АВТОМАСШТАБ",
+        "kk": "АВТОМАСШТАБ"
+    },
+    "rdp_btn_cad": {
+        "en": "CTRL+ALT+DEL",
+        "ru": "CTRL+ALT+DEL",
+        "kk": "CTRL+ALT+DEL"
+    },
+    "rdp_btn_fullscreen": {
+        "en": "FULLSCREEN",
+        "ru": "НА ВЕСЬ ЭКРАН",
+        "kk": "ТОЛЫҚ ЭКРАН"
+    },
+    "rdp_disconnected_msg": {
+        "en": "RDP session disconnected (code: {code})",
+        "ru": "RDP сессия отключена (код: {code})",
+        "kk": "RDP сессиясы ажыратылды (код: {code})"
+    },
+    "rdp_connecting_toast": {
+        "en": "Connecting via RDP to {user}@{host}:{port}...",
+        "ru": "RDP подключение к {user}@{host}:{port}...",
+        "kk": "RDP арқылы {user}@{host}:{port} қосылуда..."
+    },
+    "rdp_external_started": {
+        "en": "Launched external MSTSC session for {host}:{port}",
+        "ru": "Запущена внешняя сессия MSTSC для {host}:{port}",
+        "kk": "{host}:{port} үшін сыртқы MSTSC сессиясы іске қосылды"
+    },
+    "rdp_activex_unavailable": {
+        "en": "Microsoft RDP ActiveX Control is not available on this system. Falling back to external mstsc.exe.",
+        "ru": "Microsoft RDP ActiveX недоступен в системе. Переключение на внешний mstsc.exe.",
+        "kk": "Microsoft RDP ActiveX жүйеде қолжетімді емес. Сыртқы mstsc.exe-ге ауысу."
+    },
+
+    # --- Snippets Manager Dialog ---
+    "manage_snippets_tooltip": {
+        "en": "Manage Quick Snippets (Edit / Delete / Add)",
+        "ru": "Управление сниппетами (Редактирование / Удаление / Добавление)",
+        "kk": "Сниппеттерді басқару (Өңдеу / Жою / Қосу)"
+    },
+    "btn_add_snippet_bar": {
+        "en": "+ ADD",
+        "ru": "+ ДОБАВИТЬ",
+        "kk": "+ ҚОСУ"
+    },
+    "btn_manage_snippets_bar": {
+        "en": "⚙ MANAGE",
+        "ru": "⚙ УПРАВЛЕНИЕ",
+        "kk": "⚙ БАСҚАРУ"
+    },
+    "snippet_mgr_title": {
+        "en": "// COMMAND SNIPPETS MANAGER",
+        "ru": "// МЕНЕДЖЕР СНИППЕТОВ КОМАНД",
+        "kk": "// КОМАНДА СНИППЕТТЕРІ МЕНЕДЖЕРІ"
+    },
+    "snippet_mgr_header": {
+        "en": "⚡ COMMAND SNIPPETS CONTROL PANEL",
+        "ru": "⚡ ПАНЕЛЬ УПРАВЛЕНИЯ СНИППЕТАМИ",
+        "kk": "⚡ СНИППЕТТЕРДІ БАСҚАРУ ПАНЕЛІ"
+    },
+    "btn_save_snippet": {
+        "en": "✓ SAVE CHANGES",
+        "ru": "✓ СОХРАНИТЬ",
+        "kk": "✓ САҚТАУ"
+    },
+    "btn_new_snippet": {
+        "en": "+ NEW SNIPPET",
+        "ru": "+ НОВЫЙ СНИППЕТ",
+        "kk": "+ ЖАҢА СНИППЕТ"
+    },
+    "confirm_del_snippet_title": {
+        "en": "Delete Snippet",
+        "ru": "Удаление сниппета",
+        "kk": "Сниппетті жою"
+    },
+    "confirm_del_snippet_msg": {
+        "en": "Are you sure you want to delete snippet '{name}'?",
+        "ru": "Вы уверены, что хотите удалить сниппет '{name}'?",
+        "kk": "'{name}' сниппетін жоюға сенімдісіз бе?"
+    },
+    "toast_snippet_updated": {
+        "en": "Snippet '{name}' updated successfully!",
+        "ru": "Сниппет '{name}' успешно обновлен!",
+        "kk": "'{name}' сниппеті сәтті жаңартылды!"
+    },
+    "toast_snippet_deleted": {
+        "en": "Snippet '{name}' deleted.",
+        "ru": "Сниппет '{name}' удален.",
+        "kk": "'{name}' сниппеті жойылды."
+    },
+
+    # --- Dashboard: Recent Servers & Log Viewer ---
+    "recent_servers_header": {
+        "en": "🕒 RECENT CONNECTIONS",
+        "ru": "🕒 НЕДАВНИЕ ПОДКЛЮЧЕНИЯ",
+        "kk": "🕒 СОҢҒЫ ҚОСЫЛЫМДАР"
+    },
+    "no_recent_servers": {
+        "en": "No recent connections yet. Connect to a server from the sidebar to see it here.",
+        "ru": "История подключений пуста. Подключитесь к серверу в сайдбаре.",
+        "kk": "Қосылымдар тарихы бос. Бүйірлік тақтадан серверге қосылыңыз."
+    },
+    "btn_view_logs": {
+        "en": "📜 APPLICATION LOGS",
+        "ru": "📜 ЛОГИ ПРИЛОЖЕНИЯ",
+        "kk": "📜 ҚОЛДАНБА ЖУРНАЛДАРЫ"
+    },
+    "log_viewer_title": {
+        "en": "// CYBER//SSH SYSTEM LOGS",
+        "ru": "// ЖУРНАЛ СОБЫТИЙ CYBER//SSH",
+        "kk": "// CYBER//SSH ОҚИҒАЛАР ЖУРНАЛЫ"
+    },
+    "btn_refresh_logs": {
+        "en": "🔄 REFRESH",
+        "ru": "🔄 ОБНОВИТЬ",
+        "kk": "🔄 ЖАҢАРТУ"
+    },
+    "btn_clear_logs": {
+        "en": "🧹 CLEAR LOG",
+        "ru": "🧹 ОЧИСТИТЬ",
+        "kk": "🧹 ТАЗАЛАУ"
+    },
+    "btn_open_log_folder": {
+        "en": "📂 OPEN LOG FOLDER",
+        "ru": "📂 ПАПКА С ЛОГАМИ",
+        "kk": "📂 ЖУРНАЛ БУМАСЫ"
+    },
+    "toast_logs_cleared": {
+        "en": "Application log cleared.",
+        "ru": "Лог-файл приложения очищен.",
+        "kk": "Қолданба журналы тазаланды."
+    },
+    "log_widget_title": {
+        "en": "📜 SYSTEM EVENT STREAM",
+        "ru": "📜 СИСТЕМНЫЙ ЖУРНАЛ СОБЫТИЙ",
+        "kk": "📜 ЖҮЙЕЛІК ОҚИҒАЛАР АҒЫНЫ"
+    },
+    "log_widget_autoscroll": {
+        "en": "Auto-scroll",
+        "ru": "Автоскролл",
+        "kk": "Автоайналдыру"
+    },
+    "log_widget_live": {
+        "en": "● LIVE",
+        "ru": "● LIVE",
+        "kk": "● LIVE"
+    },
+    "log_widget_clear_tooltip": {
+        "en": "Clear Log Output",
+        "ru": "Очистить журнал",
+        "kk": "Журналды тазалау"
+    },
+    "log_widget_folder_tooltip": {
+        "en": "Open Logs Directory in File Explorer",
+        "ru": "Открыть папку с логами в проводнике",
+        "kk": "Журналдар бумасын файл шолғышында ашу"
+    },
+    "btn_clear_log_widget": {
+        "en": "🧹 CLEAR",
+        "ru": "🧹 ОЧИСТИТЬ",
+        "kk": "🧹 ТАЗАЛАУ"
+    },
+    "btn_log_folder_widget": {
+        "en": "📂 LOG FOLDER",
+        "ru": "📂 ПАПКА ЛОГОВ",
+        "kk": "📂 ЖУРНАЛ БУМАСЫ"
+    },
+
+    # --- RDP Availability Error Messages ---
+    "rdp_err_unreachable_title": {
+        "en": "⚠️ RDP CONNECTION REFUSED",
+        "ru": "⚠️ ОТКАЗ В RDP ПОДКЛЮЧЕНИИ",
+        "kk": "⚠️ RDP ҚОСЫЛЫМЫ ҚАБЫЛДАНБАДЫ"
+    },
+    "rdp_err_unreachable_msg": {
+        "en": "Connection refused: RDP host {host}:{port} is unreachable or RDP service is not running.\n\nPre-flight check failed (TCP timeout or port closed). Check server IP, firewall, and Remote Desktop status.",
+        "ru": "Отказ в подключении: RDP сервер {host}:{port} недоступен или служба Remote Desktop отключена.\n\nПроверка доступности не прошла (таймаут TCP или порт закрыт). Проверьте IP, брандмауэр и статус удаленного рабочего стола.",
+        "kk": "Қосылым қабылданбады: {host}:{port} RDP сервері қолжетімді емес немесе Remote Desktop қызметі қосылмаған.\n\nТексеру сәтсіз аяқталды (TCP таймауты немесе жабық порт). IP, желілік қорған және қашықтағы жұмыс үстелі күйін тексеріңіз."
     }
 }
 

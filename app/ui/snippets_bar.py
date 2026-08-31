@@ -12,6 +12,7 @@ class SnippetsBar(QWidget):
     """Horizontal bar containing quick action snippet buttons."""
     snippet_triggered = Signal(str)
     add_snippet_requested = Signal()
+    manage_snippets_requested = Signal()
 
     def __init__(self, parent: QWidget = None):
         super().__init__(parent)
@@ -46,17 +47,18 @@ class SnippetsBar(QWidget):
         main_layout.addWidget(self.scroll_area, 1)
 
         # Add custom snippet button
-        self.btn_add = QPushButton("+")
+        self.btn_add = QPushButton(t("btn_add_snippet_bar"))
         self.btn_add.setToolTip(t("add_snippet_tooltip"))
-        self.btn_add.setFixedSize(26, 26)
+        self.btn_add.setFixedHeight(26)
         self.btn_add.setStyleSheet("""
             QPushButton {
-                background-color: #161928;
+                background-color: #121726;
                 color: #00f3ff;
                 border: 1px dashed #00f3ff;
                 border-radius: 4px;
+                padding: 2px 10px;
                 font-weight: bold;
-                font-size: 14px;
+                font-size: 11px;
             }
             QPushButton:hover {
                 background-color: #00f3ff;
@@ -66,9 +68,35 @@ class SnippetsBar(QWidget):
         self.btn_add.clicked.connect(self.add_snippet_requested.emit)
         main_layout.addWidget(self.btn_add)
 
+        # Manage snippets modal button (gear / list)
+        self.btn_manage = QPushButton(t("btn_manage_snippets_bar"))
+        self.btn_manage.setToolTip(t("manage_snippets_tooltip"))
+        self.btn_manage.setFixedHeight(26)
+        self.btn_manage.setStyleSheet("""
+            QPushButton {
+                background-color: #161928;
+                color: #8e9cb5;
+                border: 1px solid #20283e;
+                border-radius: 4px;
+                padding: 2px 10px;
+                font-weight: bold;
+                font-size: 11px;
+            }
+            QPushButton:hover {
+                border: 1px solid #00f3ff;
+                color: #00f3ff;
+            }
+        """)
+        self.btn_manage.clicked.connect(self.manage_snippets_requested.emit)
+        main_layout.addWidget(self.btn_manage)
+
     def retranslate_ui(self) -> None:
         self.lbl.setText(t("snippets_label"))
+        self.btn_add.setText(t("btn_add_snippet_bar"))
         self.btn_add.setToolTip(t("add_snippet_tooltip"))
+        self.btn_manage.setText(t("btn_manage_snippets_bar"))
+        self.btn_manage.setToolTip(t("manage_snippets_tooltip"))
+
 
     def set_snippets(self, snippets: List[Dict[str, str]]) -> None:
         """Populates snippet buttons from list."""

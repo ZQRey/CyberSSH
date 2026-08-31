@@ -13,6 +13,7 @@ class CyberToast(QFrame):
     def __init__(self, parent: QWidget, message: str, toast_type: str = "info", duration_ms: int = 4000):
         super().__init__(parent)
         self.duration_ms = duration_ms
+        self._fade_connected = False  # tracks whether deleteLater is connected to anim.finished
         self.setWindowFlags(Qt.SubWindow | Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_TransparentForMouseEvents, False)
 
@@ -89,11 +90,17 @@ class CyberToast(QFrame):
         self.fade_out()
 
     def fade_out(self) -> None:
+        self.timer.stop()
         self.anim.stop()
+        # Guard: only connect deleteLater once — avoid both double-call and
+        # the RuntimeWarning that PySide6 emits when disconnect() is called
+        # on a signal that has no connections yet.
+        if not self._fade_connected:
+            self.anim.finished.connect(self.deleteLater)
+            self._fade_connected = True
         self.anim.setStartValue(self.opacity_effect.opacity())
         self.anim.setEndValue(0.0)
         self.anim.setEasingCurve(QEasingCurve.InCubic)
-        self.anim.finished.connect(self.deleteLater)
         self.anim.start()
 
 

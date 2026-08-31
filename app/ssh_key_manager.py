@@ -81,19 +81,27 @@ class SSHKeyManager:
         return self.generate_ed25519_keypair()
 
     def is_key_encrypted(self, private_path: str) -> bool:
-        """Checks if private key is encrypted with a passphrase."""
+        """Checks if private key is encrypted with a passphrase.
+        Fix #8: Uses paramiko's own key-loading logic rather than fragile byte patterns.
+        """
         if not os.path.exists(private_path):
             return False
+        import paramiko
+        # DSSKey was removed in paramiko 3.x — only try classes that exist
+        _candidates = [paramiko.Ed25519Key, paramiko.RSAKey, paramiko.ECDSAKey]
+        for key_cls in _candidates:
+            try:
+                key_cls.from_private_key_file(private_path, password=None)
+                return False  # Loaded without passphrase → not encrypted
+            except paramiko.PasswordRequiredException:
+                return True  # Paramiko itself says passphrase is needed
+            except Exception:
+                continue  # Wrong key type, try next
+        # Fallback: try reading raw header for older PEM format
         try:
             with open(private_path, "rb") as f:
-                content = f.read()
-            if b"ENCRYPTED" in content or b"Proc-Type: 4,ENCRYPTED" in content:
-                return True
-            if b"BEGIN OPENSSH PRIVATE KEY" in content:
-                lines = [line.strip() for line in content.splitlines() if line.strip() and not line.startswith(b"-----")]
-                raw = base64.b64decode(b"".join(lines))
-                if raw.startswith(b"openssh-key-v1\x00"):
-                    return not raw.startswith(b"openssh-key-v1\x00\x00\x00\x00\x04none\x00\x00\x00\x04none")
+                header = f.read(512)
+            return b"ENCRYPTED" in header or b"Proc-Type: 4,ENCRYPTED" in header
         except Exception:
             pass
         return False

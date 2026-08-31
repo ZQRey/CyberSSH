@@ -1,4 +1,4 @@
-"""
+r"""
 Configuration Manager for CyberSSH.
 Stores server connections, user preferences, theme, language, and snippets in %APPDATA%\CyberSSH\config.json.
 """
@@ -26,10 +26,12 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "auto_ping": True,
         "ping_interval_sec": 30
     },
+    # Fix #22: created_at uses 0 as placeholder; real timestamp is set by add_server() at runtime.
     "servers": [
         {
             "id": "srv-default-01",
             "name": "Localhost SSH",
+            "protocol": "ssh",
             "host": "127.0.0.1",
             "port": 22,
             "user": "root",
@@ -38,12 +40,13 @@ DEFAULT_CONFIG: Dict[str, Any] = {
             "color": "#00f3ff",
             "notes": "Local development SSH gateway",
             "key_path": "",
-            "created_at": int(time.time()),
+            "created_at": 0,
             "last_connected": None
         },
         {
             "id": "srv-default-02",
             "name": "CyberCore Gateway",
+            "protocol": "ssh",
             "host": "192.168.1.100",
             "port": 22,
             "user": "root",
@@ -52,12 +55,13 @@ DEFAULT_CONFIG: Dict[str, Any] = {
             "color": "#b026ff",
             "notes": "Primary cybernetic gateway node",
             "key_path": "",
-            "created_at": int(time.time()),
+            "created_at": 0,
             "last_connected": None
         },
         {
             "id": "srv-default-03",
             "name": "Matrix Cloud Node",
+            "protocol": "ssh",
             "host": "10.0.0.1",
             "port": 2222,
             "user": "admin",
@@ -66,14 +70,14 @@ DEFAULT_CONFIG: Dict[str, Any] = {
             "color": "#00ff66",
             "notes": "Kubernetes worker node with custom port 2222",
             "key_path": "",
-            "created_at": int(time.time()),
+            "created_at": 0,
             "last_connected": None
         }
     ],
     "snippets": [
         {"name": "System Info", "command": "uname -a && cat /etc/os-release\n", "icon": "info"},
         {"name": "HTop", "command": "htop\n", "icon": "chart"},
-	{"name": "BTop", "command": "btop\n", "icon": "chart"},
+        {"name": "BTop", "command": "btop\n", "icon": "chart"},
         {"name": "Disk Usage", "command": "df -h\n", "icon": "hard-drive"},
         {"name": "Memory", "command": "free -m\n", "icon": "cpu"},
         {"name": "Docker PS", "command": "docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'\n", "icon": "container"},
@@ -85,7 +89,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "sidebar_collapsed": False,
         "selected_group": "All",
         "last_search_query": ""
-    }
+    },
+    # Fix #11: trusted host fingerprints stored persistently
+    "trusted_host_keys": {}
 }
 
 
@@ -195,6 +201,8 @@ class ConfigManager:
             server_data["group"] = "Default"
         if "tags" not in server_data or not isinstance(server_data["tags"], list):
             server_data["tags"] = []
+        if "protocol" not in server_data or not server_data["protocol"]:
+            server_data["protocol"] = "ssh"
 
         self.data.setdefault("servers", []).append(server_data)
         self.save()
@@ -209,6 +217,8 @@ class ConfigManager:
                 updated_data["id"] = server_id
                 if created_at:
                     updated_data["created_at"] = created_at
+                if "protocol" not in updated_data:
+                    updated_data["protocol"] = srv.get("protocol", "ssh")
                 servers[idx] = updated_data
                 self.save()
                 return True
@@ -283,6 +293,18 @@ class ConfigManager:
         snippets.append({"name": name, "command": command, "icon": icon})
         self.save()
 
+    def update_snippet(self, old_name: str, new_name: str, new_command: str, icon: str = "terminal") -> bool:
+        """Updates an existing snippet's name and/or command."""
+        snippets = self.data.setdefault("snippets", [])
+        for s in snippets:
+            if s.get("name") == old_name:
+                s["name"] = new_name
+                s["command"] = new_command
+                s["icon"] = icon
+                self.save()
+                return True
+        return False
+
     def delete_snippet(self, name: str) -> bool:
         """Deletes a snippet by name."""
         snippets = self.get_snippets()
@@ -293,6 +315,7 @@ class ConfigManager:
             return True
         return False
 
+
     # ==================== Settings ====================
 
     def get_ssh_settings(self) -> Dict[str, Any]:
@@ -302,4 +325,15 @@ class ConfigManager:
     def update_ssh_settings(self, new_settings: Dict[str, Any]) -> None:
         """Updates SSH global settings."""
         self.data.setdefault("ssh_settings", {}).update(new_settings)
+        self.save()
+
+    # ==================== Trusted Host Keys (#11) ====================
+
+    def is_host_trusted(self, fingerprint: str) -> bool:
+        """Returns True if the given host fingerprint has been previously trusted."""
+        return fingerprint in self.data.get("trusted_host_keys", {})
+
+    def trust_host(self, host: str, fingerprint: str) -> None:
+        """Persists a host fingerprint as trusted."""
+        self.data.setdefault("trusted_host_keys", {})[fingerprint] = host
         self.save()

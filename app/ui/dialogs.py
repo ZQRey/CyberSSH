@@ -15,12 +15,14 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QComboBox, QTextEdit, QSpinBox, QFrame,
-    QColorDialog, QMessageBox, QApplication
+    QColorDialog, QMessageBox, QApplication, QListWidget,
+    QListWidgetItem, QPlainTextEdit, QSplitter
 )
 from PySide6.QtGui import QColor, QFont
 
 from app.ssh_key_manager import SSHKeyManager
 from app.utils.helpers import check_tcp_port, get_ssh_dir
+from app.utils.logger import get_log_contents, clear_log_file, get_log_file_path, log_info
 from app.i18n import t
 
 
@@ -34,8 +36,9 @@ class AddEditServerDialog(QDialog):
         self.groups = groups or ["Default", "Core Infrastructure", "Local Development", "Cloud Cluster"]
         self.result_data: Dict[str, Any] = {}
 
-        title_text = t("dlg_edit_node_title") if self.is_edit else t("dlg_add_node_title")
-        self.setWindowTitle(title_text)
+        # Fix #18: compute title once here, reuse in _setup_ui via instance attribute
+        self._title_text = t("dlg_edit_node_title") if self.is_edit else t("dlg_add_node_title")
+        self.setWindowTitle(self._title_text)
         self.setFixedWidth(480)
         self.setStyleSheet("""
             QDialog {
@@ -58,9 +61,8 @@ class AddEditServerDialog(QDialog):
         layout.setContentsMargins(22, 22, 22, 22)
         layout.setSpacing(12)
 
-        # Title
-        title_text = t("dlg_edit_node_title") if self.is_edit else t("dlg_add_node_title")
-        self.lbl_title = QLabel(title_text)
+        # Fix #18: reuse title computed in __init__, no duplicate computation
+        self.lbl_title = QLabel(self._title_text)
         self.lbl_title.setStyleSheet("color: #00f3ff; font-weight: 900; font-size: 15px; letter-spacing: 1px;")
         layout.addWidget(self.lbl_title)
 
@@ -94,6 +96,19 @@ class AddEditServerDialog(QDialog):
 
         layout.addLayout(host_port_layout)
 
+        # Protocol Selector (SSH / RDP)
+        proto_layout = QHBoxLayout()
+        self.lbl_proto = QLabel(t("protocol_label"))
+        self.lbl_proto.setStyleSheet("font-weight: bold; color: #00f3ff;")
+        proto_layout.addWidget(self.lbl_proto)
+
+        self.cmb_proto = QComboBox()
+        self.cmb_proto.addItem(t("proto_ssh"), "ssh")
+        self.cmb_proto.addItem(t("proto_rdp"), "rdp")
+        self.cmb_proto.currentIndexChanged.connect(self._on_protocol_changed)
+        proto_layout.addWidget(self.cmb_proto, 1)
+        layout.addLayout(proto_layout)
+
         # Username & Group
         user_grp_layout = QHBoxLayout()
         user_grp_layout.setSpacing(10)
@@ -118,6 +133,50 @@ class AddEditServerDialog(QDialog):
         user_grp_layout.addLayout(v_grp, 1)
 
         layout.addLayout(user_grp_layout)
+
+        # RDP Specific Settings Container (Domain, Password, Mode)
+        self.rdp_container = QFrame()
+        self.rdp_container.setStyleSheet("""
+            QFrame {
+                background-color: #0f111a;
+                border: 1px solid #20283e;
+                border-radius: 6px;
+                padding: 6px;
+            }
+        """)
+        rdp_layout = QVBoxLayout(self.rdp_container)
+        rdp_layout.setSpacing(8)
+
+        # RDP Domain & Mode
+        rdp_row1 = QHBoxLayout()
+        v_dom = QVBoxLayout()
+        self.lbl_domain_field = QLabel(t("lbl_domain"))
+        v_dom.addWidget(self.lbl_domain_field)
+        self.txt_domain = QLineEdit()
+        self.txt_domain.setPlaceholderText("WORKGROUP")
+        v_dom.addWidget(self.txt_domain)
+        rdp_row1.addLayout(v_dom, 1)
+
+        v_mode = QVBoxLayout()
+        self.lbl_mode_field = QLabel(t("lbl_rdp_mode"))
+        v_mode.addWidget(self.lbl_mode_field)
+        self.cmb_rdp_mode = QComboBox()
+        self.cmb_rdp_mode.addItem(t("rdp_mode_embed"), "embed")
+        self.cmb_rdp_mode.addItem(t("rdp_mode_external"), "external")
+        v_mode.addWidget(self.cmb_rdp_mode)
+        rdp_row1.addLayout(v_mode, 1)
+        rdp_layout.addLayout(rdp_row1)
+
+        # RDP Password
+        self.lbl_pass_field = QLabel(t("lbl_rdp_password"))
+        rdp_layout.addWidget(self.lbl_pass_field)
+        self.txt_rdp_pass = QLineEdit()
+        self.txt_rdp_pass.setEchoMode(QLineEdit.Password)
+        self.txt_rdp_pass.setPlaceholderText("••••••••")
+        rdp_layout.addWidget(self.txt_rdp_pass)
+
+        layout.addWidget(self.rdp_container)
+        self.rdp_container.hide()  # Hidden by default for SSH
 
         # Tags
         self.lbl_tags_field = QLabel(t("lbl_tags"))
@@ -206,11 +265,45 @@ class AddEditServerDialog(QDialog):
             self.lbl_ping_res.setText(t("ping_offline_timeout"))
             self.lbl_ping_res.setStyleSheet("color: #ff0055;")
 
+    def _on_protocol_changed(self, index: int) -> None:
+        proto = self.cmb_proto.currentData()
+        if proto == "rdp":
+            self.rdp_container.show()
+            if self.spin_port.value() == 22:
+                self.spin_port.setValue(3389)
+            if self.txt_user.text().strip() in ("root", ""):
+                self.txt_user.setText("Administrator")
+        else:
+            self.rdp_container.hide()
+            if self.spin_port.value() == 3389:
+                self.spin_port.setValue(22)
+            if self.txt_user.text().strip() in ("Administrator", ""):
+                self.txt_user.setText("root")
+
     def _populate_fields(self) -> None:
         self.txt_name.setText(self.server_data.get("name", ""))
         self.txt_host.setText(self.server_data.get("host", ""))
-        self.spin_port.setValue(int(self.server_data.get("port", 22)))
-        self.txt_user.setText(self.server_data.get("user", "root"))
+        
+        # Protocol
+        proto = self.server_data.get("protocol", "ssh")
+        proto_idx = self.cmb_proto.findData(proto)
+        if proto_idx >= 0:
+            self.cmb_proto.setCurrentIndex(proto_idx)
+        else:
+            self.cmb_proto.setCurrentIndex(0)
+            
+        default_port = 3389 if proto == "rdp" else 22
+        self.spin_port.setValue(int(self.server_data.get("port", default_port)))
+        self.txt_user.setText(self.server_data.get("user", "Administrator" if proto == "rdp" else "root"))
+        
+        # RDP specific fields
+        self.txt_domain.setText(self.server_data.get("domain", ""))
+        self.txt_rdp_pass.setText(self.server_data.get("password", ""))
+        rdp_mode = self.server_data.get("rdp_settings", {}).get("mode", "embed")
+        mode_idx = self.cmb_rdp_mode.findData(rdp_mode)
+        if mode_idx >= 0:
+            self.cmb_rdp_mode.setCurrentIndex(mode_idx)
+
         group = self.server_data.get("group", "Default")
         idx = self.cmb_group.findText(group)
         if idx >= 0:
@@ -229,14 +322,17 @@ class AddEditServerDialog(QDialog):
             QMessageBox.warning(self, t("err_validation_title"), t("err_host_required"))
             return
 
+        proto = self.cmb_proto.currentData() or "ssh"
         name = self.txt_name.text().strip() or f"{self.txt_user.text().strip()}@{host}"
-        user = self.txt_user.text().strip() or "root"
+        user = self.txt_user.text().strip() or ("Administrator" if proto == "rdp" else "root")
         group = self.cmb_group.currentText().strip() or "Default"
         raw_tags = self.txt_tags.text().split(",")
-        tags = [t.strip() for t in raw_tags if t.strip()]
+        # Fix #3: use 'tag' as loop variable to avoid shadowing the t() translation function
+        tags = [tag.strip() for tag in raw_tags if tag.strip()]
 
         self.result_data = {
             "name": name,
+            "protocol": proto,
             "host": host,
             "port": self.spin_port.value(),
             "user": user,
@@ -245,6 +341,15 @@ class AddEditServerDialog(QDialog):
             "color": self.selected_color,
             "notes": self.txt_notes.toPlainText().strip()
         }
+
+        if proto == "rdp":
+            self.result_data["domain"] = self.txt_domain.text().strip()
+            self.result_data["password"] = self.txt_rdp_pass.text()
+            self.result_data["rdp_settings"] = {
+                "mode": self.cmb_rdp_mode.currentData() or "embed",
+                "smart_sizing": True
+            }
+
         self.accept()
 
     def get_data(self) -> Dict[str, Any]:
@@ -388,7 +493,7 @@ class KeyPassphraseDialog(QDialog):
         lbl_desc.setStyleSheet("color: #e4ecff; font-size: 12px;")
         layout.addWidget(lbl_desc)
 
-        layout.addWidget(QLabel("Passphrase:"))
+        layout.addWidget(QLabel(t("passphrase_label")))
         self.txt_pass = QLineEdit()
         self.txt_pass.setEchoMode(QLineEdit.Password)
         self.txt_pass.setPlaceholderText(t("placeholder_key_passphrase"))
@@ -470,7 +575,7 @@ class KeyManagerDialog(QDialog):
         layout.addWidget(info_frame)
 
         # Public Key Content
-        layout.addWidget(QLabel("OpenSSH Public Key (id_ed25519.pub):"))
+        layout.addWidget(QLabel(t("km_pub_key_label")))
         self.txt_pub = QTextEdit()
         self.txt_pub.setFixedHeight(85)
         self.txt_pub.setReadOnly(True)
@@ -566,7 +671,7 @@ class AddSnippetDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("NEW COMMAND SNIPPET")
+        self.setWindowTitle(t("snippet_add_window_title"))
         self.setFixedWidth(420)
         self.setStyleSheet("""
             QDialog {
@@ -586,16 +691,16 @@ class AddSnippetDialog(QDialog):
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(12)
 
-        lbl_head = QLabel("⚡ ADD QUICK COMMAND SNIPPET")
+        lbl_head = QLabel(t("snippet_add_header"))
         lbl_head.setStyleSheet("color: #00f3ff; font-weight: bold; font-size: 14px;")
         layout.addWidget(lbl_head)
 
-        layout.addWidget(QLabel("Snippet Title / Button Label:"))
+        layout.addWidget(QLabel(t("snippet_name_label")))
         self.txt_name = QLineEdit()
         self.txt_name.setPlaceholderText(t("placeholder_snippet_name"))
         layout.addWidget(self.txt_name)
 
-        layout.addWidget(QLabel("Shell Command:"))
+        layout.addWidget(QLabel(t("snippet_cmd_label")))
         self.txt_cmd = QTextEdit()
         self.txt_cmd.setFixedHeight(70)
         self.txt_cmd.setPlaceholderText(t("placeholder_snippet_cmd"))
@@ -606,7 +711,7 @@ class AddSnippetDialog(QDialog):
         btn_cancel.clicked.connect(self.reject)
         btn_box.addWidget(btn_cancel)
 
-        btn_save = QPushButton("+ ADD SNIPPET")
+        btn_save = QPushButton(t("btn_add_snippet"))
         btn_save.setObjectName("PrimaryButton")
         btn_save.clicked.connect(self._validate_and_save)
         btn_box.addWidget(btn_save)
@@ -627,3 +732,342 @@ class AddSnippetDialog(QDialog):
 
     def get_data(self) -> tuple:
         return getattr(self, "snippet_name", ""), getattr(self, "snippet_cmd", "")
+
+
+class SnippetManagerDialog(QDialog):
+    """
+    Comprehensive Modal for Managing Command Snippets:
+    - View list of all active snippets
+    - Select and edit snippet name and command
+    - Add new snippets
+    - Delete existing snippets with confirmation
+    """
+    snippets_updated = Signal()
+
+    def __init__(self, config_manager, parent=None):
+        super().__init__(parent)
+        self.config_manager = config_manager
+        self.setWindowTitle(t("snippet_mgr_title"))
+        self.resize(680, 440)
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #0a0b10;
+                border: 1px solid #00f3ff;
+            }
+            QLabel {
+                color: #8e9cb5;
+                font-size: 12px;
+            }
+            QListWidget {
+                background-color: #0f111a;
+                border: 1px solid #1c2338;
+                border-radius: 6px;
+                color: #e4ecff;
+                font-family: 'Consolas', monospace;
+                font-size: 12px;
+                padding: 4px;
+            }
+            QListWidget::item {
+                padding: 8px 10px;
+                border-radius: 4px;
+                margin-bottom: 2px;
+            }
+            QListWidget::item:selected {
+                background-color: #1a2238;
+                color: #00f3ff;
+                border-left: 3px solid #00f3ff;
+            }
+            QListWidget::item:hover {
+                background-color: #141724;
+            }
+        """)
+
+        self._selected_snippet_name: Optional[str] = None
+        self._setup_ui()
+        self._load_snippets_list()
+
+    def _setup_ui(self) -> None:
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(20, 20, 20, 20)
+        main_layout.setSpacing(14)
+
+        # Header
+        lbl_head = QLabel(t("snippet_mgr_header"))
+        lbl_head.setStyleSheet("color: #00f3ff; font-weight: 900; font-size: 15px; letter-spacing: 1px;")
+        main_layout.addWidget(lbl_head)
+
+        # Content Splitter (Left: List, Right: Form)
+        body_layout = QHBoxLayout()
+        body_layout.setSpacing(14)
+
+        # Left Column: List and New button
+        left_col = QVBoxLayout()
+        left_col.setSpacing(8)
+
+        self.list_snippets = QListWidget()
+        self.list_snippets.currentItemChanged.connect(self._on_item_selected)
+        left_col.addWidget(self.list_snippets, 1)
+
+        self.btn_new = QPushButton(t("btn_new_snippet"))
+        self.btn_new.setStyleSheet("""
+            QPushButton {
+                background-color: #121522;
+                color: #00f3ff;
+                border: 1px dashed #00f3ff;
+                border-radius: 4px;
+                padding: 6px;
+                font-weight: bold;
+                font-size: 11px;
+            }
+            QPushButton:hover {
+                background-color: #00f3ff;
+                color: #0a0b10;
+            }
+        """)
+        self.btn_new.clicked.connect(self._start_new_snippet)
+        left_col.addWidget(self.btn_new)
+
+        body_layout.addLayout(left_col, 2)
+
+        # Right Column: Editor Form
+        right_frame = QFrame()
+        right_frame.setStyleSheet("""
+            QFrame {
+                background-color: #0f111a;
+                border: 1px solid #1c2338;
+                border-radius: 6px;
+                padding: 10px;
+            }
+        """)
+        form_layout = QVBoxLayout(right_frame)
+        form_layout.setSpacing(10)
+
+        self.lbl_form_mode = QLabel("EDIT SNIPPET")
+        self.lbl_form_mode.setStyleSheet("color: #00f3ff; font-weight: bold; font-size: 12px;")
+        form_layout.addWidget(self.lbl_form_mode)
+
+        form_layout.addWidget(QLabel(t("snippet_name_label")))
+        self.txt_name = QLineEdit()
+        self.txt_name.setPlaceholderText(t("placeholder_snippet_name"))
+        form_layout.addWidget(self.txt_name)
+
+        form_layout.addWidget(QLabel(t("snippet_cmd_label")))
+        self.txt_cmd = QTextEdit()
+        self.txt_cmd.setPlaceholderText(t("placeholder_snippet_cmd"))
+        self.txt_cmd.setFixedHeight(120)
+        self.txt_cmd.setStyleSheet("font-family: 'Consolas', monospace; font-size: 11px;")
+        form_layout.addWidget(self.txt_cmd)
+
+        # Action buttons in form
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
+
+        self.btn_del = QPushButton(t("btn_delete"))
+        self.btn_del.setObjectName("DangerButton")
+        self.btn_del.setFixedHeight(32)
+        self.btn_del.clicked.connect(self._delete_current_snippet)
+        btn_row.addWidget(self.btn_del)
+
+        self.btn_save = QPushButton(t("btn_save_snippet"))
+        self.btn_save.setObjectName("PrimaryButton")
+        self.btn_save.setFixedHeight(32)
+        self.btn_save.clicked.connect(self._save_current_snippet)
+        btn_row.addWidget(self.btn_save, 1)
+
+        form_layout.addLayout(btn_row)
+        form_layout.addStretch()
+
+        body_layout.addWidget(right_frame, 3)
+        main_layout.addLayout(body_layout, 1)
+
+        # Bottom Bar: Close Button
+        bottom_bar = QHBoxLayout()
+        bottom_bar.addStretch()
+        btn_close = QPushButton(t("btn_close"))
+        btn_close.setFixedWidth(100)
+        btn_close.clicked.connect(self.accept)
+        bottom_bar.addWidget(btn_close)
+        main_layout.addLayout(bottom_bar)
+
+    def _load_snippets_list(self) -> None:
+        self.list_snippets.clear()
+        snippets = self.config_manager.get_snippets()
+        for s in snippets:
+            name = s.get("name", "")
+            cmd = s.get("command", "").strip()
+            item = QListWidgetItem(f"⚡ {name}")
+            item.setData(Qt.UserRole, s)
+            self.list_snippets.addItem(item)
+
+        if self.list_snippets.count() > 0:
+            self.list_snippets.setCurrentRow(0)
+        else:
+            self._start_new_snippet()
+
+    def _on_item_selected(self, current: Optional[QListWidgetItem], previous=None) -> None:
+        if not current:
+            return
+        data = current.data(Qt.UserRole)
+        if data:
+            self._selected_snippet_name = data.get("name", "")
+            self.txt_name.setText(self._selected_snippet_name)
+            self.txt_cmd.setPlainText(data.get("command", ""))
+            self.lbl_form_mode.setText(f"EDIT // {self._selected_snippet_name.upper()}")
+            self.btn_del.setEnabled(True)
+
+    def _start_new_snippet(self) -> None:
+        self._selected_snippet_name = None
+        self.list_snippets.clearSelection()
+        self.txt_name.clear()
+        self.txt_cmd.clear()
+        self.lbl_form_mode.setText("+ NEW SNIPPET")
+        self.btn_del.setEnabled(False)
+        self.txt_name.setFocus()
+
+    def _save_current_snippet(self) -> None:
+        name = self.txt_name.text().strip()
+        cmd = self.txt_cmd.toPlainText().strip()
+        if not name or not cmd:
+            QMessageBox.warning(self, t("err_validation_title"), t("err_snippet_empty"))
+            return
+        if not cmd.endswith("\n"):
+            cmd += "\n"
+
+        if self._selected_snippet_name:
+            # Updating existing snippet
+            self.config_manager.update_snippet(self._selected_snippet_name, name, cmd)
+            log_info(f"Snippet '{self._selected_snippet_name}' updated to '{name}'.")
+        else:
+            # Adding new snippet
+            self.config_manager.add_snippet(name, cmd)
+            log_info(f"New snippet '{name}' created.")
+
+        self.snippets_updated.emit()
+        self._load_snippets_list()
+
+        # Reselect updated item
+        for i in range(self.list_snippets.count()):
+            item = self.list_snippets.item(i)
+            if item and item.data(Qt.UserRole).get("name") == name:
+                self.list_snippets.setCurrentItem(item)
+                break
+
+    def _delete_current_snippet(self) -> None:
+        if not self._selected_snippet_name:
+            return
+        reply = QMessageBox.question(
+            self,
+            t("confirm_del_snippet_title"),
+            t("confirm_del_snippet_msg", name=self._selected_snippet_name),
+            QMessageBox.Yes | QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            self.config_manager.delete_snippet(self._selected_snippet_name)
+            log_info(f"Snippet '{self._selected_snippet_name}' deleted.")
+            self.snippets_updated.emit()
+            self._load_snippets_list()
+
+
+class CyberLogViewerDialog(QDialog):
+    """
+    Futuristic HUD Modal for viewing application logs in real-time.
+    Supports refresh, clear log, and opening the log folder.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(t("log_viewer_title"))
+        self.resize(760, 520)
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #0a0b10;
+                border: 1px solid #00f3ff;
+            }
+            QLabel {
+                color: #8e9cb5;
+                font-size: 12px;
+            }
+            QPlainTextEdit {
+                background-color: #0d0e16;
+                color: #00ff66;
+                border: 1px solid #1c2338;
+                border-radius: 6px;
+                font-family: 'Consolas', monospace;
+                font-size: 11px;
+                line-height: 1.4;
+                padding: 10px;
+            }
+        """)
+
+        self._setup_ui()
+        self._reload_logs()
+
+    def _setup_ui(self) -> None:
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(12)
+
+        # Header Bar
+        top_bar = QHBoxLayout()
+        lbl_head = QLabel(t("log_viewer_title"))
+        lbl_head.setStyleSheet("color: #00f3ff; font-weight: 900; font-size: 15px; letter-spacing: 1px;")
+        top_bar.addWidget(lbl_head)
+        top_bar.addStretch()
+
+        self.btn_refresh = QPushButton(t("btn_refresh_logs"))
+        self.btn_refresh.clicked.connect(self._reload_logs)
+        top_bar.addWidget(self.btn_refresh)
+
+        self.btn_clear = QPushButton(t("btn_clear_logs"))
+        self.btn_clear.clicked.connect(self._clear_logs)
+        top_bar.addWidget(self.btn_clear)
+
+        self.btn_folder = QPushButton(t("btn_open_log_folder"))
+        self.btn_folder.clicked.connect(self._open_log_folder)
+        top_bar.addWidget(self.btn_folder)
+
+        layout.addLayout(top_bar)
+
+        # Log Text Area
+        self.txt_logs = QPlainTextEdit()
+        self.txt_logs.setReadOnly(True)
+        layout.addWidget(self.txt_logs, 1)
+
+        # Bottom Close Button
+        bot_bar = QHBoxLayout()
+        bot_bar.addStretch()
+        btn_close = QPushButton(t("btn_close"))
+        btn_close.setFixedWidth(100)
+        btn_close.clicked.connect(self.accept)
+        bot_bar.addWidget(btn_close)
+        layout.addLayout(bot_bar)
+
+    def _reload_logs(self) -> None:
+        content = get_log_contents()
+        self.txt_logs.setPlainText(content)
+        # Scroll to bottom
+        cursor = self.txt_logs.textCursor()
+        cursor.movePosition(cursor.End)
+        self.txt_logs.setTextCursor(cursor)
+
+    def _clear_logs(self) -> None:
+        reply = QMessageBox.question(
+            self,
+            "Clear Log",
+            "Are you sure you want to clear all log entries?",
+            QMessageBox.Yes | QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            clear_log_file()
+            self._reload_logs()
+
+    def _open_log_folder(self) -> None:
+        log_path = get_log_file_path()
+        folder = os.path.dirname(log_path)
+        try:
+            if os.name == "nt":
+                os.startfile(folder)
+            else:
+                subprocess.Popen(["xdg-open", folder])
+        except Exception as e:
+            QMessageBox.warning(self, "Error", f"Could not open folder: {e}")

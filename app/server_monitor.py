@@ -83,5 +83,6 @@ class ServerMonitor(QObject):
     def _cleanup_worker(self, worker: PingWorker) -> None:
         if worker in self._active_workers:
             self._active_workers.remove(worker)
+        worker.deleteLater()  # Fix #2: explicitly schedule Qt object for deletion
         if not self._active_workers:
             self.batch_completed.emit()

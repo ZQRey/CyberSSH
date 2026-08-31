@@ -49,6 +49,18 @@ class ServerCard(QFrame):
         self.lbl_name.setStyleSheet("color: #ffffff; font-weight: bold; font-size: 13px;")
         row1.addWidget(self.lbl_name, 1)
 
+        self.lbl_proto = QLabel("SSH")
+        self.lbl_proto.setStyleSheet("""
+            background-color: #121522;
+            color: #00f3ff;
+            border: 1px solid #00f3ff;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: 9px;
+            font-weight: 800;
+        """)
+        row1.addWidget(self.lbl_proto)
+
         self.lbl_group = QLabel()
         self.lbl_group.setStyleSheet("""
             background-color: #161928;
@@ -204,6 +216,30 @@ class ServerCard(QFrame):
         group = server_data.get("group", "Default")
         tags = server_data.get("tags", [])
         badge_color = server_data.get("color", "#00f3ff")
+
+        protocol = server_data.get("protocol", "ssh").lower()
+        if protocol == "rdp":
+            self.lbl_proto.setText("🖥️ RDP")
+            self.lbl_proto.setStyleSheet("""
+                background-color: #1c1528;
+                color: #ffaa00;
+                border: 1px solid #ffaa00;
+                border-radius: 4px;
+                padding: 1px 5px;
+                font-size: 9px;
+                font-weight: 800;
+            """)
+        else:
+            self.lbl_proto.setText("⚡ SSH")
+            self.lbl_proto.setStyleSheet("""
+                background-color: #121522;
+                color: #00f3ff;
+                border: 1px solid #00f3ff;
+                border-radius: 4px;
+                padding: 1px 5px;
+                font-size: 9px;
+                font-weight: 800;
+            """)
 
         self.lbl_name.setText(name)
         self.lbl_endpoint.setText(f"{user}@{host}:{port}")

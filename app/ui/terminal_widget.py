@@ -189,9 +189,10 @@ class CyberTerminalCanvas(QWidget):
                     painter.drawText(QPoint(int(x_left), int(y_text)), char_str)
 
         if not cursor_hidden and self.cursor_visible and self.hasFocus():
-            c_x = int(cursor_x * self.char_w)
-            c_y = int(cursor_y * self.char_h)
-            cursor_rect = QRect(c_x, c_y, int(self.char_w), int(self.char_h))
+            # Fix #20: use round() instead of int() to avoid accumulated rounding drift
+            c_x = round(cursor_x * self.char_w)
+            c_y = round(cursor_y * self.char_h)
+            cursor_rect = QRect(c_x, c_y, round(self.char_w), round(self.char_h))
             painter.fillRect(cursor_rect, QColor(0, 243, 255, 180))
 
         painter.end()
@@ -264,6 +265,30 @@ class CyberTerminalCanvas(QWidget):
 
         if text:
             self.data_to_send.emit(text.encode("utf-8"))
+
+    # ==================== Mouse Wheel Scroll (fix #14+#15) ====================
+
+    def wheelEvent(self, event: QWheelEvent) -> None:
+        """Scrolls through pyte HistoryScreen history on mouse wheel."""
+        delta = event.angleDelta().y()
+        if delta == 0:
+            return
+        # Positive delta = scroll up (show older history); negative = scroll down (back to present)
+        lines_to_scroll = max(1, abs(delta) // 40)
+        try:
+            if delta > 0:
+                # Scroll toward history (older output)
+                for _ in range(lines_to_scroll):
+                    if self.screen.history.top:
+                        self.screen.prev_page()
+            else:
+                # Scroll back to present
+                for _ in range(lines_to_scroll):
+                    if self.screen.history.bottom:
+                        self.screen.next_page()
+        except Exception:
+            pass
+        self.update()
 
     # ==================== Mouse & Selection ====================
 
